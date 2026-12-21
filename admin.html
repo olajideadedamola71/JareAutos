@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Jare Autos admin</title>
+<style>
+body{margin:0 auto;max-width:640px;padding:16px;background:#090909;color:#f5f1e8;font:16px system-ui,sans-serif}
+input,select,textarea,button{box-sizing:border-box;font:inherit;padding:10px;border-radius:6px;border:1px solid #555;background:#181818;color:inherit}
+label{display:block;margin:10px 0}label input,label select,label textarea{display:block;width:100%}
+button{cursor:pointer;background:#d4a93c;color:#000;border:0;margin:4px 4px 4px 0}
+img{width:72px;height:54px;object-fit:cover}li{border-top:1px solid #333;padding:10px 0;list-style:none}ul{padding:0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<h1>Jare Autos admin</h1>
+<p id="msg" role="status"></p>
+<form id="login">
+<label>Email<input name="email" type="email" required></label>
+<label>Password<input name="password" type="password" required></label>
+<button>Log in</button>
+</form>
+<main id="app" hidden>
+<button id="logout">Log out</button>
+<form id="car">
+<h2 id="heading">Add a car</h2>
+<label>Make<input name="make" required></label>
+<label>Model<input name="model" required></label>
+<label>Year<input name="year" type="number"></label>
+<label>Price in naira (numbers only)<input name="price" type="number" min="0" required></label>
+<label>Price note, e.g. Negotiable<input name="price_note"></label>
+<label>Mileage in miles<input name="mileage" type="number" min="0"></label>
+<label>Type<select name="type"><option value="suv">SUV</option><option value="sedan">Sedan</option></select></label>
+<label>Features, one per line<textarea name="features" rows="3"></textarea></label>
+<label>Add photos<input name="photos" type="file" accept="image/*" multiple></label>
+<div id="thumbs"></div>
+<button id="save">Save car</button> <button type="button" id="cancel">Clear form</button>
+</form>
+<h2>Your cars</h2>
+<ul id="list"></ul>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+const db = supabase.createClient("https://ofzqkachvoalldalawbk.supabase.co", "sb_publishable_bHWENMiVpHE9dB8UQIPCNQ_FpKpW7dU");
+const $ = (id) => document.getElementById(id);
+const form = $("car");
+let editing = null, images = [];
+const say = (text) => { $("msg").textContent = text; if (text) scrollTo(0, 0); };
+const el = (tag, text, click) => {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  if (click) { node.type = "button"; node.onclick = click; }
+  return node;
+};
+
+function show(loggedIn) {
+  $("login").hidden = loggedIn;
+  $("app").hidden = !loggedIn;
+  if (loggedIn) load();
+}
+
+function thumbs() {
+  $("thumbs").replaceChildren(...images.map((src, i) => {
+    const box = el("span", "");
+    const img = document.createElement("img");
+    img.src = src;
+    box.append(img, el("button", "Remove", () => { images.splice(i, 1); thumbs(); }));
+    return box;
+  }));
+}
+
+function reset() {
+  form.reset(); editing = null; images = []; thumbs();
+  $("heading").textContent = "Add a car";
+}
+
+function edit(car) {
+  reset();
+  editing = car.id;
+  images = [...(car.images || [])];
+  for (const name of ["make", "model", "year", "price", "price_note", "mileage", "type"]) {
+    form.elements[name].value = car[name] ?? "";
+  }
+  form.elements.features.value = (car.features || []).join("\n");
+  $("heading").textContent = `Edit ${car.make} ${car.model}`;
+  thumbs();
+  form.scrollIntoView();
+}
+
+async function change(query, done) {
+  const { data, error } = await query.select();
+  if (error || !data.length) return say(error ? error.message : "Nothing changed. This account may not be the owner.");
+  say(done);
+  load();
+}
+
+async function load() {
+  const { data, error } = await db.from("cars").select("*").order("id", { ascending: false });
+  if (error) return say(error.message);
+  $("list").replaceChildren(...data.map((car) => {
+    const item = el("li", "");
+    item.append(
+      el("p", `${car.year || ""} ${car.make} ${car.model}, ₦${car.price.toLocaleString()}${car.sold ? " (sold)" : ""}`),
+      el("button", "Edit", () => edit(car)),
+      el("button", car.sold ? "Mark available" : "Mark sold", () => change(db.from("cars").update({ sold: !car.sold }).eq("id", car.id), "Updated.")),
+      el("button", "Delete", () => confirm(`Delete ${car.make} ${car.model}?`) && change(db.from("cars").delete().eq("id", car.id), "Deleted."))
+    );
+    return item;
+  }));
+}
+
+// Shrink big phone photos before uploading
+async function upload(file) {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = bitmap.width * scale;
+  canvas.height = bitmap.height * scale;
+  canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise((done) => canvas.toBlob(done, "image/jpeg", 0.82));
+  const path = `${crypto.randomUUID()}.jpg`;
+  const { error } = await db.storage.from("car-photos").upload(path, blob, { contentType: "image/jpeg" });
+  if (error) throw error;
+  return db.storage.from("car-photos").getPublicUrl(path).data.publicUrl;
+}
+
+form.onsubmit = async (event) => {
+  event.preventDefault();
+  const f = form.elements;
+  $("save").disabled = true;
+  say("Saving. Please wait.");
+  try {
+    for (const file of f.photos.files) images.push(await upload(file));
+    f.photos.value = "";
+    const car = {
+      make: f.make.value.trim(), model: f.model.value.trim(),
+      year: f.year.value || null, price: f.price.value,
+      price_note: f.price_note.value.trim(), mileage: f.mileage.value || null,
+      type: f.type.value, images,
+      features: f.features.value.split("\n").map((x) => x.trim()).filter(Boolean)
+    };
+    const query = editing ? db.from("cars").update(car).eq("id", editing) : db.from("cars").insert(car);
+    const { data, error } = await query.select();
+    if (error || !data.length) throw error || new Error("Not saved. This account may not be the owner.");
+    reset(); say("Car saved."); load();
+  } catch (error) {
+    say(error.message);
+  }
+  $("save").disabled = false;
+};
+
+$("login").onsubmit = async (event) => {
+  event.preventDefault();
+  const f = event.target.elements;
+  const { error } = await db.auth.signInWithPassword({ email: f.email.value, password: f.password.value });
+  say(error ? error.message : "");
+  if (!error) show(true);
+};
+$("logout").onclick = async () => { await db.auth.signOut(); show(false); };
+$("cancel").onclick = reset;
+db.auth.getSession().then(({ data }) => show(!!data.session));
+</script>
+</body>
+</html>
