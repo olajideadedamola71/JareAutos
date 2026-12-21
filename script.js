@@ -266,18 +266,28 @@ if (carSearch && carType && carPriceMin && carPriceMax && carListings && invento
     carPriceMax.addEventListener("input", filterCars);
     carListings.replaceChildren();
 
-    fetch("content/cars.json")
+    const key = "sb_publishable_bHWENMiVpHE9dB8UQIPCNQ_FpKpW7dU";
+    fetch("https://ofzqkachvoalldalawbk.supabase.co/rest/v1/cars?select=*&order=id", { headers: { apikey: key } })
         .then((response) => {
             if (!response.ok) {
                 throw new Error(`Inventory request failed with status ${response.status}`);
             }
             return response.json();
         })
-        .then((inventory) => {
-            if (!inventory || !Array.isArray(inventory.cars)) {
-                throw new Error("Inventory data is missing its cars list");
-            }
-            carListings.replaceChildren(...inventory.cars.map(createCarCard));
+        .then((rows) => {
+            const cars = rows.map((row) => ({
+                type: row.type,
+                year: row.year ? String(row.year) : "",
+                make: row.make,
+                model: row.model,
+                price: `₦${Number(row.price).toLocaleString("en-NG")}`,
+                priceNote: row.price_note,
+                mileage: row.mileage ? `${row.mileage.toLocaleString("en-NG")} miles` : "",
+                features: row.features || [],
+                status: row.sold ? "sold" : "available",
+                photos: row.images || []
+            }));
+            carListings.replaceChildren(...cars.map(createCarCard));
             carCards = Array.from(carListings.querySelectorAll(".car-card"));
             initializeCarGalleries();
             filterCars();
