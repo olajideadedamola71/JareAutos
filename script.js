@@ -110,6 +110,23 @@ const initializeCarGalleries = () => {
     });
 };
 
+const initializeCardReveals = (cards) => {
+    if (!("IntersectionObserver" in window) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        return;
+    }
+
+    const observer = new IntersectionObserver((entries, currentObserver) => {
+        entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add("is-revealed");
+                currentObserver.unobserve(entry.target);
+            }
+        });
+    }, { threshold: 0.12 });
+
+    cards.forEach((card) => observer.observe(card));
+};
+
 if (carSearch && carType && carPriceMin && carPriceMax && carListings && inventoryResults && inventoryEmpty && inventoryError) {
     let carCards = [];
 
@@ -158,6 +175,14 @@ if (carSearch && carType && carPriceMin && carPriceMax && carListings && invento
             ? `Showing all ${visibleCount} vehicles`
             : `Showing ${visibleCount} of ${carCards.length} vehicles`;
         inventoryEmpty.hidden = visibleCount > 0;
+        if (carCards.length === 0) {
+            inventoryResults.textContent = "No vehicles are currently listed.";
+            inventoryEmpty.querySelector("h3").textContent = "Inventory currently empty";
+            inventoryEmpty.querySelector("p").textContent = "Please check back soon for available vehicles.";
+        } else {
+            inventoryEmpty.querySelector("h3").textContent = "No matching cars";
+            inventoryEmpty.querySelector("p").textContent = "Try another search or choose a different vehicle type.";
+        }
     };
 
     const createCarCard = (car) => {
@@ -290,6 +315,7 @@ if (carSearch && carType && carPriceMin && carPriceMax && carListings && invento
             carListings.replaceChildren(...cars.map(createCarCard));
             carCards = Array.from(carListings.querySelectorAll(".car-card"));
             initializeCarGalleries();
+            initializeCardReveals(carCards);
             filterCars();
         })
         .catch((error) => {
