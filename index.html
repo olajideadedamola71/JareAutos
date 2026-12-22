@@ -243,7 +243,7 @@
                     </label>
                     <label class="request-field" for="request-phone">
                         <span>WhatsApp phone number</span>
-                        <input id="request-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" pattern="[+0-9() -]{7,25}" maxlength="25" placeholder="e.g. 0801 234 5678" title="Enter a phone number with at least 7 digits." required>
+                        <input id="request-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="25" placeholder="e.g. 0801 234 5678" title="Enter a phone number with at least 7 digits." required>
                     </label>
                     <label class="request-field" for="request-brand">
                         <span>Preferred car brand</span>
@@ -269,7 +269,7 @@
                 <button class="button button-gold request-submit" type="submit">Send request on WhatsApp <span aria-hidden="true">→</span></button>
                 <p class="request-hint">Your details will be sent directly to Jare Autos. No supplier or dealer contact is shared.</p>
                 <div class="request-confirmation" id="request-confirmation" role="status" aria-live="polite" hidden>
-                    <p>Your request is ready in WhatsApp. Review the message and tap <strong>Send</strong> to complete your request.</p>
+                    <p>Your request message is ready. If WhatsApp opened, review it and tap <strong>Send</strong>. If it did not, use the button below to open WhatsApp.</p>
                     <a class="button button-outline" id="request-whatsapp-link" href="#" target="_blank" rel="noopener noreferrer" hidden>Open WhatsApp to send request</a>
                 </div>
             </form>

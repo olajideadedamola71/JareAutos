@@ -26,10 +26,25 @@ if (year) {
 const requestCarForm = document.querySelector("#request-car-form");
 const requestConfirmation = document.querySelector("#request-confirmation");
 const requestWhatsAppLink = document.querySelector("#request-whatsapp-link");
+const requestPhoneInput = document.querySelector("#request-phone");
 
-if (requestCarForm && requestConfirmation && requestWhatsAppLink) {
+if (requestCarForm && requestConfirmation && requestWhatsAppLink && requestPhoneInput) {
+    const validateRequestPhone = () => {
+        const phone = requestPhoneInput.value.trim();
+        const digitCount = phone.replace(/\D/g, "").length;
+        requestPhoneInput.setCustomValidity(phone && digitCount < 7
+            ? "Enter a phone number with at least 7 digits."
+            : "");
+    };
+
+    requestPhoneInput.addEventListener("input", validateRequestPhone);
+    requestCarForm.addEventListener("input", () => {
+        requestConfirmation.hidden = true;
+        requestWhatsAppLink.hidden = true;
+    });
     requestCarForm.addEventListener("submit", (event) => {
         event.preventDefault();
+        validateRequestPhone();
         if (!requestCarForm.reportValidity()) {
             return;
         }
@@ -54,7 +69,7 @@ if (requestCarForm && requestConfirmation && requestWhatsAppLink) {
         requestWhatsAppLink.href = `https://wa.me/2347046703618?text=${encodeURIComponent(message)}`;
         requestConfirmation.hidden = false;
         requestWhatsAppLink.hidden = false;
-        requestWhatsAppLink.click();
+        window.open(requestWhatsAppLink.href, "_blank", "noopener,noreferrer");
     });
 }
 
