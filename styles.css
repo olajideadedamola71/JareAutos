@@ -1101,6 +1101,11 @@ p {
         letter-spacing: 2px;
     }
 
+    .navbar .logo img {
+        width: 126px;
+        height: auto;
+    }
+
     .nav-cta {
         padding: 9px;
         font-size: 11px;

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="140" viewBox="0 0 600 140" role="img" aria-labelledby="logo-title">
+  <title id="logo-title">Jare Autos</title>
+  <g fill="none" stroke-linecap="square" stroke-linejoin="round" stroke-width="11">
+    <path d="M61 39H16M61 39v39q0 24-22 24h-7q-18 0-18-18" stroke="#ffffff"/>
+    <path d="m70 102 29-63 29 63M80 82h38" stroke="#ffffff"/>
+    <path d="M137 102V39h29q29 0 29 21t-29 20h-29m29 0 29 22" stroke="#ffffff"/>
+    <path d="M252 39h-48v63h48m-48-32h40" stroke="#ffffff"/>
+    <path d="m270 102 29-63 29 63m-48-20h38" stroke="#d6ad55"/>
+    <path d="M337 39v43q0 20 28 20t28-20V39" stroke="#d6ad55"/>
+    <path d="M402 39h53m-26 0v63" stroke="#d6ad55"/>
+    <path d="M476 39h36q12 0 12 13v37q0 13-12 13h-36q-12 0-12-13V52q0-13 12-13z" stroke="#d6ad55"/>
+    <path d="M580 45q-10-6-22-6h-9q-16 0-16 15 0 13 17 16l19 5q16 4 16 14 0 13-16 13h-19q-10 0-17-5" stroke="#d6ad55"/>
+  </g>
+</svg>
