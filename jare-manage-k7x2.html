@@ -33,6 +33,11 @@ img{width:72px;height:54px;object-fit:cover}li{border-top:1px solid #333;padding
 <label>Price note, e.g. Negotiable<input name="price_note"></label>
 <label>Mileage in miles<input name="mileage" type="number" min="0"></label>
 <label>Type<select name="type"><option value="suv">SUV</option><option value="sedan">Sedan</option></select></label>
+<label>Availability<select name="status"><option value="available">Available</option><option value="reserved">Reserved</option><option value="sold">Sold</option></select></label>
+<label>Transmission<input name="transmission" placeholder="e.g. Automatic"></label>
+<label>Fuel type<input name="fuel_type" placeholder="e.g. Petrol"></label>
+<label>Engine capacity<input name="engine_capacity" placeholder="e.g. 3.5L"></label>
+<label>Condition<input name="condition" placeholder="e.g. Foreign used"></label>
 <label>Features, one per line<textarea name="features" rows="3"></textarea></label>
 <label>Add photos<input name="photos" type="file" accept="image/*" multiple></label>
 <div id="thumbs"></div>
@@ -47,6 +52,12 @@ const db = supabase.createClient("https://ofzqkachvoalldalawbk.supabase.co", "sb
 const $ = (id) => document.getElementById(id);
 const form = $("car");
 let editing = null, images = [];
+const specificationLabels = {
+  transmission: "Transmission",
+  fuel_type: "Fuel type",
+  engine_capacity: "Engine capacity",
+  condition: "Condition"
+};
 const say = (text) => { $("msg").textContent = text; if (text) scrollTo(0, 0); };
 const el = (tag, text, click) => {
   const node = document.createElement(tag);
@@ -54,6 +65,38 @@ const el = (tag, text, click) => {
   if (click) { node.type = "button"; node.onclick = click; }
   return node;
 };
+
+function readMetadata(features) {
+  const metadata = {};
+  const visibleFeatures = [];
+  for (const feature of Array.isArray(features) ? features : []) {
+    const match = typeof feature === "string"
+      ? feature.match(/^(Transmission|Fuel type|Engine capacity|Condition|Availability):\s*(.*)$/i)
+      : null;
+    if (!match) {
+      visibleFeatures.push(feature);
+      continue;
+    }
+    const name = match[1].toLowerCase();
+    const field = Object.keys(specificationLabels).find((key) => specificationLabels[key].toLowerCase() === name);
+    metadata[field || name] = match[2].trim();
+  }
+  return { metadata, visibleFeatures };
+}
+
+function vehicleStatus(car) {
+  const { metadata } = readMetadata(car.features);
+  if (car.sold || String(car.status || "").toLowerCase() === "sold") return "sold";
+  return car.reserved || String(car.status || "").toLowerCase() === "reserved" || String(metadata.availability || "").toLowerCase() === "reserved"
+    ? "reserved"
+    : "available";
+}
+
+function featuresWithoutAvailability(features) {
+  return (Array.isArray(features) ? features : []).filter((feature) =>
+    typeof feature !== "string" || !/^Availability:\s*/i.test(feature)
+  );
+}
 
 function show(loggedIn) {
   $("login").hidden = loggedIn;
@@ -79,11 +122,16 @@ function reset() {
 function edit(car) {
   reset();
   editing = car.id;
+  const { metadata, visibleFeatures } = readMetadata(car.features);
   images = [...(car.images || [])];
   for (const name of ["make", "model", "year", "price", "price_note", "mileage", "type"]) {
     form.elements[name].value = car[name] ?? "";
   }
-  form.elements.features.value = (car.features || []).join("\n");
+  form.elements.status.value = vehicleStatus(car);
+  for (const name of Object.keys(specificationLabels)) {
+    form.elements[name].value = metadata[name] || car[name] || "";
+  }
+  form.elements.features.value = visibleFeatures.join("\n");
   $("heading").textContent = `Edit ${car.make} ${car.model}`;
   thumbs();
   form.scrollIntoView();
@@ -101,10 +149,16 @@ async function load() {
   if (error) return say(error.message);
   $("list").replaceChildren(...data.map((car) => {
     const item = el("li", "");
+    const status = vehicleStatus(car);
+    const rawPrice = Number(car.price);
+    const price = Number.isFinite(rawPrice) ? rawPrice.toLocaleString("en-NG") : String(car.price || "");
     item.append(
-      el("p", `${car.year || ""} ${car.make} ${car.model}, ₦${car.price.toLocaleString()}${car.sold ? " (sold)" : ""}`),
+      el("p", `${car.year || ""} ${car.make} ${car.model}, ₦${price} (${status})`),
       el("button", "Edit", () => edit(car)),
-      el("button", car.sold ? "Mark available" : "Mark sold", () => change(db.from("cars").update({ sold: !car.sold }).eq("id", car.id), "Updated.")),
+      el("button", status === "sold" ? "Mark available" : "Mark sold", () => change(
+        db.from("cars").update({ sold: status !== "sold", features: featuresWithoutAvailability(car.features) }).eq("id", car.id),
+        "Updated."
+      )),
       el("button", "Delete", () => confirm(`Delete ${car.make} ${car.model}?`) && change(db.from("cars").delete().eq("id", car.id), "Deleted."))
     );
     return item;
@@ -134,12 +188,18 @@ form.onsubmit = async (event) => {
   try {
     for (const file of f.photos.files) images.push(await upload(file));
     f.photos.value = "";
+    const features = f.features.value.split("\n").map((x) => x.trim()).filter(Boolean);
+    for (const [name, label] of Object.entries(specificationLabels)) {
+      const value = f[name].value.trim();
+      if (value) features.push(`${label}: ${value}`);
+    }
+    if (f.status.value === "reserved") features.push("Availability: Reserved");
     const car = {
       make: f.make.value.trim(), model: f.model.value.trim(),
       year: f.year.value || null, price: f.price.value,
       price_note: f.price_note.value.trim(), mileage: f.mileage.value || null,
-      type: f.type.value, images,
-      features: f.features.value.split("\n").map((x) => x.trim()).filter(Boolean)
+      type: f.type.value, images, sold: f.status.value === "sold",
+      features
     };
     const query = editing ? db.from("cars").update(car).eq("id", editing) : db.from("cars").insert(car);
     const { data, error } = await query.select();

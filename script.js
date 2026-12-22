@@ -23,6 +23,41 @@ if (year) {
     year.textContent = String(new Date().getFullYear());
 }
 
+const requestCarForm = document.querySelector("#request-car-form");
+const requestConfirmation = document.querySelector("#request-confirmation");
+const requestWhatsAppLink = document.querySelector("#request-whatsapp-link");
+
+if (requestCarForm && requestConfirmation && requestWhatsAppLink) {
+    requestCarForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (!requestCarForm.reportValidity()) {
+            return;
+        }
+
+        const values = new FormData(requestCarForm);
+        const budget = Number(values.get("budget"));
+        const message = [
+            "Hi Jare Autos, I would like help sourcing a vehicle.",
+            "",
+            "Customer details:",
+            `Full name: ${values.get("fullName")}`,
+            `WhatsApp phone: ${values.get("phone")}`,
+            "",
+            "Vehicle preferences:",
+            `Preferred brand: ${values.get("brand")}`,
+            `Preferred model: ${values.get("model")}`,
+            `Preferred manufacturing year: ${values.get("year")}`,
+            `Budget: ₦${budget.toLocaleString("en-NG")}`,
+            `Additional requirements: ${values.get("requirements") || "None"}`
+        ].join("\n");
+
+        requestWhatsAppLink.href = `https://wa.me/2347046703618?text=${encodeURIComponent(message)}`;
+        requestConfirmation.hidden = false;
+        requestWhatsAppLink.hidden = false;
+        requestWhatsAppLink.click();
+    });
+}
+
 const carSearch = document.querySelector("#car-search");
 const carType = document.querySelector("#car-type");
 const carPriceMin = document.querySelector("#car-price-min");
@@ -218,11 +253,12 @@ if (carSearch && carType && carPriceMin && carPriceMax && carListings && invento
         details.className = "car-details";
         const tag = document.createElement("p");
         tag.className = "car-tag";
-        if (car.status === "sold") {
-            tag.classList.add("is-sold");
+        if (car.status !== "available") {
+            tag.classList.add(`is-${car.status}`);
         }
         const tagDot = document.createElement("span");
-        tag.append(tagDot, document.createTextNode(car.status === "sold" ? " SOLD" : " AVAILABLE NOW"));
+        const statusLabels = { available: "AVAILABLE NOW", reserved: "RESERVED", sold: "SOLD" };
+        tag.append(tagDot, document.createTextNode(` ${statusLabels[car.status] || statusLabels.available}`));
         details.append(tag);
 
         if (car.year) {
@@ -273,6 +309,8 @@ if (carSearch && carType && carPriceMin && carPriceMax && carListings && invento
             const inquiry = document.createElement("a");
             inquiry.className = "button button-gold car-inquiry";
             inquiry.href = `https://wa.me/2347046703618?text=${encodeURIComponent(`Hi Jare Autos, I'm interested in the ${title}.`)}`;
+            inquiry.target = "_blank";
+            inquiry.rel = "noopener noreferrer";
             inquiry.append(document.createTextNode("Enquire about this car "));
             const arrow = document.createElement("span");
             arrow.setAttribute("aria-hidden", "true");
@@ -281,37 +319,44 @@ if (carSearch && carType && carPriceMin && carPriceMax && carListings && invento
             details.append(inquiry);
         }
 
+        if (car.id !== undefined && car.id !== null) {
+            const detailUrl = `vehicle-details.html?id=${encodeURIComponent(car.id)}`;
+            card.dataset.detailUrl = detailUrl;
+
+            const detailLink = document.createElement("a");
+            detailLink.className = "button button-outline car-view-details";
+            detailLink.href = detailUrl;
+            detailLink.append(document.createTextNode("View details "));
+            const arrow = document.createElement("span");
+            arrow.setAttribute("aria-hidden", "true");
+            arrow.textContent = "→";
+            detailLink.append(arrow);
+            details.append(detailLink);
+        }
+
         card.append(gallery, details);
         return card;
     };
 
+    carListings.addEventListener("click", (event) => {
+        const card = event.target.closest(".car-card[data-detail-url]");
+        if (!card || event.target.closest("a, button, input, select, textarea")) {
+            return;
+        }
+        window.location.href = card.dataset.detailUrl;
+    });
     carSearch.addEventListener("input", filterCars);
     carType.addEventListener("change", filterCars);
     carPriceMin.addEventListener("input", filterCars);
     carPriceMax.addEventListener("input", filterCars);
     carListings.replaceChildren();
 
-    const key = "sb_publishable_bHWENMiVpHE9dB8UQIPCNQ_FpKpW7dU";
-    fetch("https://ofzqkachvoalldalawbk.supabase.co/rest/v1/cars?select=*&order=id", { headers: { apikey: key } })
-        .then((response) => {
-            if (!response.ok) {
-                throw new Error(`Inventory request failed with status ${response.status}`);
-            }
-            return response.json();
-        })
-        .then((rows) => {
-            const cars = rows.map((row) => ({
-                type: row.type,
-                year: row.year ? String(row.year) : "",
-                make: row.make,
-                model: row.model,
-                price: `₦${Number(row.price).toLocaleString("en-NG")}`,
-                priceNote: row.price_note,
-                mileage: row.mileage ? `${row.mileage.toLocaleString("en-NG")} miles` : "",
-                features: row.features || [],
-                status: row.sold ? "sold" : "available",
-                photos: row.images || []
-            }));
+    if (!window.JareInventory) {
+        inventoryResults.textContent = "";
+        inventoryError.hidden = false;
+    } else {
+        window.JareInventory.load()
+        .then((cars) => {
             carListings.replaceChildren(...cars.map(createCarCard));
             carCards = Array.from(carListings.querySelectorAll(".car-card"));
             initializeCarGalleries();
@@ -323,4 +368,5 @@ if (carSearch && carType && carPriceMin && carPriceMax && carListings && invento
             inventoryResults.textContent = "";
             inventoryError.hidden = false;
         });
+    }
 }

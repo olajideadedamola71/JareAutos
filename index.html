@@ -18,6 +18,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
+    <script src="inventory.js" defer></script>
     <script src="script.js" defer></script>
 </head>
 <body>
@@ -30,6 +31,7 @@
             <div class="navlinks" id="nav-links">
                 <a href="#home">Home</a>
                 <a href="#cars">Cars</a>
+                <a href="#request-car">Request a car</a>
                 <a href="#about">About</a>
                 <a href="#contact">Contact</a>
             </div>
@@ -46,6 +48,7 @@
                 <div class="hero-actions">
                     <a class="button button-gold" href="#cars">Explore our cars <span aria-hidden="true">→</span></a>
                     <a class="button button-outline" href="https://wa.me/2347046703618">Chat on WhatsApp</a>
+                    <a class="button button-outline" href="#request-car">Request a car</a>
                 </div>
                 <p class="hero-phone">Ready to talk? <a href="tel:+2347046703618">0704 670 3618</a></p>
             </div>
@@ -224,6 +227,52 @@
                 <p>Try another search or choose a different vehicle type.</p>
             </div>
             <p class="inventory-error" id="inventory-error" role="alert" hidden>Vehicle inventory could not be loaded. Please try again later.</p>
+        </section>
+
+        <section class="request-car section-wrap" id="request-car" aria-labelledby="request-car-title">
+            <div class="request-car-heading">
+                <p class="eyebrow"><span></span> VEHICLE SOURCING</p>
+                <h2 id="request-car-title">Can’t find the right car?<br><span>We can help source it.</span></h2>
+                <p>Tell Jare Autos what you’re looking for. We’ll receive your request directly on WhatsApp.</p>
+            </div>
+            <form class="request-form" id="request-car-form">
+                <div class="request-form-fields">
+                    <label class="request-field" for="request-full-name">
+                        <span>Full name</span>
+                        <input id="request-full-name" name="fullName" type="text" autocomplete="name" minlength="2" maxlength="100" required>
+                    </label>
+                    <label class="request-field" for="request-phone">
+                        <span>WhatsApp phone number</span>
+                        <input id="request-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" pattern="[+0-9() -]{7,25}" maxlength="25" placeholder="e.g. 0801 234 5678" title="Enter a phone number with at least 7 digits." required>
+                    </label>
+                    <label class="request-field" for="request-brand">
+                        <span>Preferred car brand</span>
+                        <input id="request-brand" name="brand" type="text" autocomplete="off" maxlength="60" placeholder="e.g. Toyota" required>
+                    </label>
+                    <label class="request-field" for="request-model">
+                        <span>Preferred car model</span>
+                        <input id="request-model" name="model" type="text" autocomplete="off" maxlength="80" placeholder="e.g. Camry" required>
+                    </label>
+                    <label class="request-field" for="request-year">
+                        <span>Preferred manufacturing year</span>
+                        <input id="request-year" name="year" type="number" min="1900" max="2100" step="1" inputmode="numeric" placeholder="e.g. 2020" required>
+                    </label>
+                    <label class="request-field" for="request-budget">
+                        <span>Budget (₦)</span>
+                        <input id="request-budget" name="budget" type="number" min="1" step="1" inputmode="numeric" placeholder="e.g. 25000000" required>
+                    </label>
+                    <label class="request-field request-field-wide" for="request-requirements">
+                        <span>Additional requirements <span class="request-optional">(optional)</span></span>
+                        <textarea id="request-requirements" name="requirements" rows="4" maxlength="1000" placeholder="Share preferred colour, trim, condition or other details."></textarea>
+                    </label>
+                </div>
+                <button class="button button-gold request-submit" type="submit">Send request on WhatsApp <span aria-hidden="true">→</span></button>
+                <p class="request-hint">Your details will be sent directly to Jare Autos. No supplier or dealer contact is shared.</p>
+                <div class="request-confirmation" id="request-confirmation" role="status" aria-live="polite" hidden>
+                    <p>Your request is ready in WhatsApp. Review the message and tap <strong>Send</strong> to complete your request.</p>
+                    <a class="button button-outline" id="request-whatsapp-link" href="#" target="_blank" rel="noopener noreferrer" hidden>Open WhatsApp to send request</a>
+                </div>
+            </form>
         </section>
 
         <section class="about" id="about">

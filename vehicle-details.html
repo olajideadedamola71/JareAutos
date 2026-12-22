@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#090909">
+    <meta name="description" content="View vehicle details and enquire directly with Jare Autos.">
+    <title>Vehicle details | Jare Autos</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <script src="inventory.js" defer></script>
+    <script src="vehicle-details.js" defer></script>
+</head>
+<body class="vehicle-page">
+    <header class="site-header details-site-header">
+        <nav class="navbar" aria-label="Main navigation">
+            <a class="logo" href="index.html#home" aria-label="Jare Autos home"><img src="logo.svg" alt="Jare Autos" width="150" height="35"></a>
+            <a class="nav-cta" href="tel:+2347046703618">Call Jare Autos</a>
+        </nav>
+    </header>
+
+    <main class="vehicle-main">
+        <div class="vehicle-shell">
+            <a class="text-link vehicle-back-link" href="index.html#cars"><span aria-hidden="true">←</span> Back to Inventory</a>
+            <p class="vehicle-page-status" id="vehicle-page-status" role="status" aria-live="polite">Loading vehicle details…</p>
+            <section class="vehicle-detail" id="vehicle-detail" aria-live="polite" hidden></section>
+            <section class="similar-section" id="similar-section" aria-labelledby="similar-heading" hidden>
+                <div class="similar-heading">
+                    <div>
+                        <p class="eyebrow"><span></span> MORE TO EXPLORE</p>
+                        <h2 id="similar-heading">Similar <span>available vehicles.</span></h2>
+                    </div>
+                    <a class="text-link" href="index.html#cars">Back to all vehicles <span aria-hidden="true">→</span></a>
+                </div>
+                <div class="similar-listings" id="similar-listings"></div>
+            </section>
+        </div>
+    </main>
+
+    <footer class="footer details-footer">
+        <a class="logo" href="index.html#home"><img src="logo.svg" alt="Jare Autos" width="150" height="35"></a>
+        <p>Quality vehicles. Helpful service.</p>
+        <p class="copyright">© <span id="current-year"></span> Jare Autos. All rights reserved.</p>
+    </footer>
+</body>
+</html>
